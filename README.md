@@ -182,17 +182,15 @@ The relationships connect users to their listings and bids, listings to categori
 
 The watchlist uses a composite key consisting of `userId` and `listingId` to prevent duplicate entries for the same user-listing combination.
 
-## API Documentation
+## Live API Documentation
 
-The API is documented using OpenAPI and Swagger UI.
+The API is deployed on Render and its interactive Swagger documentation is available here:
 
-Once the server is running, access the interactive API documentation at:
+**[Explore API Documentation (Swagger UI)](https://online-bidding-system-service.onrender.com/api-docs/)**
 
-`http://localhost:8080/api-docs`
+(https://online-bidding-system-service.onrender.com/api-docs/)
 
-Swagger UI provides an interface to explore available endpoints, inspect request and response schemas, and test API operations.
-
-For protected endpoints, use the **Authorize** option to provide a valid JWT access token.
+You can explore available endpoints, view request and response schemas, and test API operations directly through Swagger UI.
 
 ## Getting Started
 
@@ -250,16 +248,6 @@ The API will be available at:
 Swagger documentation:
 
 `http://localhost:8080/api-docs`
-
-## Live API Documentation
-
-The API is deployed on Render and its interactive Swagger documentation is available here:
-
-**[Explore API Documentation (Swagger UI)](https://online-bidding-system-service.onrender.com/api-docs/)**
-
-(https://online-bidding-system-service.onrender.com/api-docs/)
-
-You can explore available endpoints, view request and response schemas, and test API operations directly through Swagger UI.
 
 ## Available Scripts
 
