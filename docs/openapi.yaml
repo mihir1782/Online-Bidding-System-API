@@ -1,0 +1,1621 @@
+openapi: 3.1.0
+
+info:
+  title: Online Bidding System API
+  version: 1.0.0
+
+servers:
+- url: http://localhost:3000
+  description: Local development server
+  
+- url: https://online-bidding-system-service.onrender.com
+  description: Production server
+
+tags:
+- name: Authentication
+  description: Authentication endpoints
+- name: Categories
+  description: Category-related endpoints
+- name: Listings
+  description: Listing-related endpoints
+- name: Bids
+  description: Bid-related endpoints
+- name: Watchlist
+  description: Watchlist-related endpoints
+
+paths:
+  
+  /api/auth/signup:
+  
+    post:
+      summary: Create a user account
+      tags:
+      - Authentication
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SignupRequest'
+            example:
+              email: alice@example.com
+              password: Password123!
+              name: Alice Johnson
+      responses:
+        '201':
+          description: User account created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicUser'
+              example:
+                id: 1
+                email: alice@example.com
+                name: Alice Johnson
+                role: USER
+        '400':
+          description: Bad request due to invalid data
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                errors:
+                - A valid email is required
+        '409':
+          description: Email is already in use
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                errors:
+                - Email already in use
+        '500':
+          description: Unexpected server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                errors:
+                - Internal Server Error
+      description: Creates a new account. New accounts are assigned the USER 
+        role.
+
+  /api/auth/login:
+  
+    post:
+      summary: Log in
+      tags:
+      - Authentication
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+            example:
+              email: alice@example.com
+              password: Password123!
+      responses:
+        '200':
+          description: Login successful
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TokenResponse'
+              example:
+                accessToken: JWT access token
+        '400':
+          description: Bad request due to invalid data
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                errors:
+                - Email is required
+        '401':
+          description: Email or password is invalid
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                errors:
+                - Invalid credentials
+        '500':
+          description: Unexpected server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                errors:
+                - Internal Server Error
+      description: Checks the email and password and returns a JWT access token.
+
+  /api/categories:
+  
+    get:
+      summary: Retrieve all categories
+      tags:
+      - Categories
+      responses:
+        '200':
+          description: Categories returned
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Category'
+              example:
+              - &id001
+                id: 1
+                name: Electronics
+        '500':
+          description: Unexpected server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                errors:
+                - Internal Server Error
+      description: Returns all categories. This endpoint is public.
+
+    post:
+      summary: Create a category
+      tags:
+      - Categories
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CategoryRequest'
+            example:
+              name: Books
+      responses:
+        '201':
+          description: Category created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Category'
+              example:
+                id: 4
+                name: Books
+        '400':
+          description: Bad request due to invalid data
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                errors:
+                - Category name is required
+        '401':
+          description: Authentication required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                errors:
+                - Authentication required
+        '403':
+          description: Admin access required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                errors:
+                - Admin access required
+        '409':
+          description: Category name already exists
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                errors:
+                - Category name already exists
+        '500':
+          description: Unexpected server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                errors:
+                - Internal Server Error
+      security:
+      - BearerAuth: []
+      description: Creates a category. Only users with the ADMIN role can use 
+        this endpoint.
+
+  /api/categories/{id}:
+    
+    get:
+      summary: Retrieve a category
+      tags:
+      - Categories
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+        description: Must be a positive integer.
+      responses:
+        '200':
+          description: Category returned
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Category'
+              example:
+                id: 1
+                name: Electronics
+        '400':
+          description: Category ID must be a valid positive integer
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                errors:
+                - A valid category ID is required
+        '404':
+          description: Category not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                errors:
+                - Category not found
+        '500':
+          description: Unexpected server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                errors:
+                - Internal Server Error
+      description: Returns one category by its ID. This endpoint is public.
+
+    put:
+      summary: Update a category
+      tags:
+      - Categories
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+        description: Must be a positive integer.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CategoryRequest'
+            example:
+              name: Books
+      responses:
+        '200':
+          description: Category updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Category'
+              example:
+                id: 1
+                name: Books
+        '400':
+          description: Bad request due to invalid data
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                errors:
+                - Category name is required
+        '401':
+          description: Authentication required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                errors:
+                - Authentication required
+        '403':
+          description: Admin access required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                errors:
+                - Admin access required
+        '404':
+          description: Category not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                errors:
+                - Category not found
+        '409':
+          description: Category name already exists
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                errors:
+                - Category name already exists
+        '500':
+          description: Unexpected server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                errors:
+                - Internal Server Error
+      security:
+      - BearerAuth: []
+      description: Updates a category. Only users with the ADMIN role can use 
+        this endpoint.
+
+  /api/listings:
+    
+    get:
+      summary: Retrieve all listings
+      tags:
+      - Listings
+      parameters:
+      - name: status
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - OPEN
+          - SOLD
+        description: Filter by listing status.
+      - name: categoryId
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+        description: Filter by category ID. Must be a positive integer.
+      - name: sortBy
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - createdAt
+          - startingPrice
+          default: createdAt
+        description: Field used to sort the results.
+      - name: order
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - asc
+          - desc
+          default: desc
+        description: Sort direction.
+      - name: offset
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 0
+          default: 0
+        description: Number of listings to skip.
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+          default: 10
+        description: Maximum number of listings to return.
+      responses:
+        '200':
+          description: Listings returned
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Listing'
+              example:
+              - &id003
+                id: 1
+                title: Laptop
+                startingPrice: 500
+                status: OPEN
+                sellerId: 1
+                categoryId: 1
+                seller: &id002
+                  id: 1
+                  name: Alice Johnson
+                category: *id001
+                createdAt: '2024-01-15T10:30:00.000Z'
+        '400':
+          description: One or more query parameters are invalid
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                errors:
+                - Status must be OPEN or SOLD
+        '500':
+          description: Unexpected server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                errors:
+                - Internal Server Error
+      description: Returns listings. Results can be filtered, sorted, and 
+        paginated.
+
+    post:
+      summary: Create a listing
+      tags:
+      - Listings
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateListingRequest'
+            example:
+              title: Laptop
+              startingPrice: 500
+              categoryId: 1
+      responses:
+        '201':
+          description: Listing created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Listing'
+              example:
+                id: 1
+                title: Laptop
+                startingPrice: 500
+                status: OPEN
+                sellerId: 1
+                categoryId: 1
+                createdAt: '2024-01-15T10:30:00.000Z'
+                seller:
+                  id: 1
+                  name: Alice Johnson
+                category:
+                  id: 1
+                  name: Electronics
+        '400':
+          description: Invalid listing data or category ID
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                errors:
+                - Title is required
+        '401':
+          description: Authentication required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                errors:
+                - Authentication required
+        '403':
+          description: Only USER accounts can create listings
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                errors:
+                - Admin users cannot create listings
+        '500':
+          description: Unexpected server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                errors:
+                - Internal Server Error
+      security:
+      - BearerAuth: []
+      description: Creates a listing. Only authenticated users with the USER 
+        role can create listings. The listing starts with OPEN status.
+
+  /api/listings/{id}:
+    
+    get:
+      summary: Retrieve a listing
+      tags:
+      - Listings
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+        description: Must be a positive integer.
+      responses:
+        '200':
+          description: Listing returned
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListingDetail'
+              example:
+                id: 1
+                title: Laptop
+                startingPrice: 500
+                status: OPEN
+                sellerId: 1
+                categoryId: 1
+                seller: *id002
+                category: *id001
+                createdAt: '2024-01-15T10:30:00.000Z'
+                bids:
+                - id: 1
+                  amount: 600
+                  status: PENDING
+                  bidderId: 2
+                  listingId: 1
+                  createdAt: '2024-01-15T10:35:00.000Z'
+        '400':
+          description: Listing ID must be a valid positive integer
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                errors:
+                - Listing ID must be a positive integer
+        '404':
+          description: Listing not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                errors:
+                - Listing not found
+        '500':
+          description: Unexpected server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                errors:
+                - Internal Server Error
+      description: Returns one listing, including its seller, category, and bids
+        ordered by amount from highest to lowest. This endpoint is public.
+
+    put:
+      summary: Update a listing
+      tags:
+      - Listings
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+        description: Must be a positive integer.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateListingRequest'
+            example:
+              title: Updated laptop
+      responses:
+        '200':
+          description: Listing updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Listing'
+              example: *id003
+        '400':
+          description: Invalid update, listing is SOLD, or category ID does not 
+            exist
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                errors:
+                - At least one valid listing field is required
+        '401':
+          description: Authentication required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                errors:
+                - Authentication required
+        '403':
+          description: Only the listing owner can update this listing
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                errors:
+                - You are not the owner of this listing
+        '404':
+          description: Listing not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                errors:
+                - Listing not found
+        '500':
+          description: Unexpected server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                errors:
+                - Internal Server Error
+      security:
+      - BearerAuth: []
+      description: Updates an OPEN listing. Only the listing owner can update 
+        it. Include at least one of title, startingPrice, or categoryId.
+
+    delete:
+      summary: Delete a listing
+      tags:
+      - Listings
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+        description: Must be a positive integer.
+      responses:
+        '204':
+          description: Listing deleted successfully
+        '400':
+          description: Listing is SOLD and cannot be deleted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                errors:
+                - Listing is SOLD
+        '401':
+          description: Authentication required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                errors:
+                - Authentication required
+        '403':
+          description: Only the listing owner or an ADMIN can delete this 
+            listing
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                errors:
+                - You are not authorized to delete this listing
+        '404':
+          description: Listing not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                errors:
+                - Listing not found
+        '500':
+          description: Unexpected server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                errors:
+                - Internal Server Error
+      security:
+      - BearerAuth: []
+      description: Deletes an OPEN listing. The listing owner or an ADMIN can 
+        delete it.
+
+  /api/listings/{id}/bids:
+    
+    post:
+      summary: Place a bid on a listing
+      tags:
+      - Bids
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+        description: Must be a positive integer.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateBidRequest'
+            example:
+              amount: 600
+      responses:
+        '201':
+          description: Bid placed successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Bid'
+              example:
+                id: 1
+                amount: 600
+                status: PENDING
+                bidderId: 2
+                listingId: 1
+                createdAt: '2024-01-15T10:35:00.000Z'
+        '400':
+          description: Invalid bid, listing is SOLD, or bid is not higher than 
+            the current highest bid
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                errors:
+                - Bid amount must exceed the current highest bid
+        '401':
+          description: Authentication required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                errors:
+                - Authentication required
+        '403':
+          description: Only USER accounts can bid, and users cannot bid on their
+            own listings
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                errors:
+                - You cannot bid on your own listing
+        '404':
+          description: Listing not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                errors:
+                - Listing not found
+        '500':
+          description: Unexpected server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                errors:
+                - Internal Server Error
+      security:
+      - BearerAuth: []
+      description: Places a bid on an OPEN listing. Only USER accounts can bid. 
+        A user cannot bid on their own listing, and the bid must be higher than 
+        the current highest bid or starting price.
+
+  /api/listings/{id}/status:
+    
+    patch:
+      summary: Close a listing
+      tags:
+      - Listings
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+        description: Must be a positive integer.
+      responses:
+        '200':
+          description: Listing closed successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListingDetail'
+              example:
+                id: 1
+                title: Vintage Camera
+                startingPrice: 50
+                status: SOLD
+                sellerId: 2
+                categoryId: 1
+                createdAt: '2024-01-15T10:30:00.000Z'
+                seller:
+                  id: 2
+                  name: Alice Johnson
+                category:
+                  id: 1
+                  name: Electronics
+                bids:
+                - id: 3
+                  amount: 85
+                  status: ACCEPTED
+                  bidderId: 4
+                  listingId: 1
+                  createdAt: '2024-01-15T10:35:00.000Z'
+                - id: 2
+                  amount: 75
+                  status: REJECTED
+                  bidderId: 5
+                  listingId: 1
+                  createdAt: '2024-01-15T10:34:00.000Z'
+        '400':
+          description: Listing is already SOLD or has no bids
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                errors:
+                - No bids found for this listing
+        '401':
+          description: Authentication required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                errors:
+                - Authentication required
+        '403':
+          description: Only the listing owner can close this listing
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                errors:
+                - You are not the owner of this listing
+        '404':
+          description: Listing not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                errors:
+                - Listing not found
+        '500':
+          description: Unexpected server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                errors:
+                - Internal Server Error
+      security:
+      - BearerAuth: []
+      description: Closes an OPEN listing. Only the listing owner can close it, 
+        and the listing must have at least one bid. The highest bid is accepted 
+        and the other bids are rejected.
+
+  /api/watchlist:
+    
+    get:
+      summary: Retrieve the user's watchlist
+      tags:
+      - Watchlist
+      responses:
+        '200':
+          description: Watchlist returned
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/WatchlistEntry'
+              example:
+              - userId: 1
+                listingId: 1
+                listing: *id003
+        '401':
+          description: Authentication required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                errors:
+                - Authentication required
+        '500':
+          description: Unexpected server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                errors:
+                - Internal Server Error
+      security:
+      - BearerAuth: []
+      description: Returns the authenticated user's watchlist.
+
+  /api/watchlist/{listingId}:
+    
+    post:
+      summary: Add a listing to the watchlist
+      tags:
+      - Watchlist
+      parameters:
+      - name: listingId
+        in: path
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+        description: Must be a positive integer.
+      responses:
+        '201':
+          description: Listing added to watchlist
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WatchlistKey'
+              example:
+                userId: 1
+                listingId: 1
+        '400':
+          description: Invalid listing ID or listing does not exist
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                errors:
+                - Listing not found
+        '401':
+          description: Authentication required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                errors:
+                - Authentication required
+        '409':
+          description: Listing is already in the watchlist
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                errors:
+                - Listing already in watchlist
+        '500':
+          description: Unexpected server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                errors:
+                - Internal Server Error
+      security:
+      - BearerAuth: []
+      description: Adds a listing to the authenticated user's watchlist.
+
+    delete:
+      summary: Remove a listing from the watchlist
+      tags:
+      - Watchlist
+      parameters:
+      - name: listingId
+        in: path
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+        description: Must be a positive integer.
+      responses:
+        '204':
+          description: Listing removed from watchlist
+        '401':
+          description: Authentication required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                errors:
+                - Authentication required
+        '404':
+          description: Listing is not in the user's watchlist
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                errors:
+                - Listing not found in watchlist
+        '400':
+          description: Invalid listing ID
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                errors:
+                - Listing ID must be a positive integer
+        '500':
+          description: Unexpected server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                errors:
+                - Internal Server Error
+      security:
+      - BearerAuth: []
+      description: Removes a listing from the authenticated user's watchlist.
+
+components:
+  
+  schemas:
+    
+    SignupRequest:
+      type: object
+      properties:
+        email:
+          type: string
+          example: alice@example.com
+        password:
+          type: string
+          example: Password123!
+        name:
+          type: string
+          example: Alice Johnson
+      required:
+      - email
+      - password
+      - name
+
+    LoginRequest:
+      type: object
+      properties:
+        email:
+          type: string
+          example: alice@example.com
+        password:
+          type: string
+          example: Password123!
+      required:
+      - email
+      - password
+
+    PublicUser:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 1
+        email:
+          type: string
+          example: alice@example.com
+        name:
+          type: string
+          example: Alice Johnson
+        role:
+          type: string
+          example: USER
+
+    TokenResponse:
+      type: object
+      properties:
+        accessToken:
+          type: string
+          example: JWT access token
+
+    CategoryRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          example: Electronics
+      required:
+      - name
+
+    Category:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 1
+        name:
+          type: string
+          example: Electronics
+
+    CreateListingRequest:
+      type: object
+      properties:
+        title:
+          type: string
+          example: Laptop
+        startingPrice:
+          type: number
+          example: 500
+          description: Must be greater than 0.
+        categoryId:
+          type: integer
+          example: 1
+      required:
+      - title
+      - startingPrice
+      - categoryId
+
+    UpdateListingRequest:
+      type: object
+      properties:
+        title:
+          type: string
+          example: Updated laptop
+        startingPrice:
+          type: number
+          example: 550
+          description: Must be greater than 0.
+        categoryId:
+          type: integer
+          example: 1
+      description: Provide at least one of title, startingPrice, or categoryId. 
+        All fields are optional. Extra or read-only fields such as status are 
+        ignored.
+
+    ListingSeller:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 1
+        name:
+          type: string
+          example: Alice Johnson
+
+    Listing:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 1
+        title:
+          type: string
+          example: Laptop
+        startingPrice:
+          type: number
+          example: 500
+        status:
+          type: string
+          example: OPEN
+          enum:
+          - OPEN
+          - SOLD
+        sellerId:
+          type: integer
+          example: 1
+        categoryId:
+          type: integer
+          example: 1
+        seller:
+          $ref: '#/components/schemas/ListingSeller'
+        category:
+          $ref: '#/components/schemas/Category'
+        createdAt:
+          type: string
+          example: '2024-01-15T10:30:00.000Z'
+          format: date-time
+
+    ListingDetail:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 1
+        title:
+          type: string
+          example: Laptop
+        startingPrice:
+          type: number
+          example: 500
+        status:
+          type: string
+          example: OPEN
+          enum:
+          - OPEN
+          - SOLD
+        sellerId:
+          type: integer
+          example: 1
+        categoryId:
+          type: integer
+          example: 1
+        seller:
+          $ref: '#/components/schemas/ListingSeller'
+        category:
+          $ref: '#/components/schemas/Category'
+        bids:
+          type: array
+          items:
+            $ref: '#/components/schemas/Bid'
+        createdAt:
+          type: string
+          example: '2024-01-15T10:30:00.000Z'
+          format: date-time
+
+    CreateBidRequest:
+      type: object
+      properties:
+        amount:
+          type: number
+          example: 600
+          description: Must be greater than 0.
+      required:
+      - amount
+
+    Bid:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 1
+        amount:
+          type: number
+          example: 600
+        status:
+          type: string
+          example: PENDING
+          enum:
+          - PENDING
+          - ACCEPTED
+          - REJECTED
+        bidderId:
+          type: integer
+          example: 2
+        listingId:
+          type: integer
+          example: 1
+        createdAt:
+          type: string
+          example: '2024-01-15T10:35:00.000Z'
+          format: date-time
+
+    WatchlistKey:
+      type: object
+      properties:
+        userId:
+          type: integer
+          example: 1
+        listingId:
+          type: integer
+          example: 1
+
+    WatchlistEntry:
+      type: object
+      properties:
+        userId:
+          type: integer
+          example: 1
+        listingId:
+          type: integer
+          example: 1
+        listing:
+          $ref: '#/components/schemas/Listing'
+    
+    ErrorResponse:
+      type: object
+      properties:
+        errors:
+          type: array
+          items:
+            type: string
+
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

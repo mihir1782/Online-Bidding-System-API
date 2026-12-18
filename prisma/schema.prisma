@@ -1,0 +1,70 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+generator client {
+  provider = "prisma-client-js"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id       Int    @id @default(autoincrement())
+  email    String @unique
+  password String
+  name     String
+  role     String
+
+  listings       Listing[]   @relation("SellerListings")
+  bids           Bid[]       @relation("UserBids")
+  watchlistItems Watchlist[]
+}
+
+model Category {
+  id   Int    @id @default(autoincrement())
+  name String @unique
+
+  listings Listing[]
+}
+
+model Listing {
+  id            Int      @id @default(autoincrement())
+  title         String
+  startingPrice Decimal
+  status        String
+  sellerId      Int
+  categoryId    Int
+  createdAt     DateTime @default(now())
+
+  seller         User        @relation("SellerListings", fields: [sellerId], references: [id])
+  category       Category    @relation(fields: [categoryId], references: [id])
+  bids           Bid[]
+  watchlistItems Watchlist[]
+}
+
+model Bid {
+  id        Int      @id @default(autoincrement())
+  amount    Decimal
+  status    String
+  bidderId  Int
+  listingId Int
+  createdAt DateTime @default(now())
+
+  bidder  User    @relation("UserBids", fields: [bidderId], references: [id])
+  listing Listing @relation(fields: [listingId], references: [id])
+}
+
+model Watchlist {
+  userId    Int
+  listingId Int
+
+  user    User    @relation(fields: [userId], references: [id])
+  listing Listing @relation(fields: [listingId], references: [id])
+
+  @@id([userId, listingId])
+}
